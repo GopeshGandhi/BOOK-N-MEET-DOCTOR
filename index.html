@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedConnect - Find & Book Doctors</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="logo">BNM</div>
+        <span>BOOK N MEET</span>
+      </div>
+      <div class="menu">
+        <a href="/" onclick="event.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); return false;">Home</a>
+        <a href="#features" onclick="event.preventDefault(); document.getElementById('features')?.scrollIntoView({behavior: 'smooth'}); return false;">Features</a>
+        <a href="#affiliate" onclick="event.preventDefault(); document.getElementById('affiliate')?.scrollIntoView({behavior: 'smooth'}); return false;">Affiliate</a>
+        <a href="#listings" onclick="event.preventDefault(); document.querySelector('.search-panel')?.scrollIntoView({behavior: 'smooth'}); return false;">Listings</a>
+        <a href="#appointments" onclick="event.preventDefault(); const token = localStorage.getItem('token'); if(token){ const payload = JSON.parse(atob(token.split('.')[1]||'{}')); location.href = payload.role === 'doctor' ? '/doctor.html' : '/patient.html'; } else { location.href = '/login.html'; } return false;">Appointments</a>
+        <a href="#app" onclick="event.preventDefault(); document.getElementById('app')?.scrollIntoView({behavior: 'smooth'}); return false;">Mobile App</a>
+        <a href="/login.html" title="Login" style="display:inline-flex;align-items:center;gap:4px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg><span>Login</span></a>
+        <a href="/register.html" title="Register" style="display:inline-flex;align-items:center;gap:4px"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a7.5 7.5 0 0 1 13 0"/></svg><span>Register</span></a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container" style="text-align:center">
+      <h1>BOOK N MEET A DOCTOR!</h1>
+      <p>India's best online appointment scheduling platform</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="search-panel">
+      <div class="grid">
+        <select id="stateSel"><option value="">State</option></select>
+        <select id="districtSel"><option value="">District</option></select>
+        <select id="specSel"><option value="">Doctor/Specialization</option></select>
+        <button id="searchBtn" class="btn primary">Search</button>
+      </div>
+      <div id="searchResults" class="cards" style="margin-top:24px;display:none"></div>
+    </section>
+
+    <section style="text-align:center">
+      <div class="hex-grid">
+        <div>
+          <div class="hex"> 
+            <svg viewBox="0 0 24 24"><path d="M12 21l-8-5V8l8-5 8 5v8z" fill="#e9f2ff"/><path d="M8 12h8M12 8v8"/></svg>
+          </div>
+          <div class="hex-label">Surgery</div>
+        </div>
+        <div>
+          <div class="hex">
+            <svg viewBox="0 0 24 24"><path d="M3 3h18v6H3zM6 9v12h12V9"/></svg>
+          </div>
+          <div class="hex-label">Laboratory</div>
+        </div>
+        <div>
+          <div class="hex">
+            <svg viewBox="0 0 24 24"><path d="M12 21s6-4.35 6-10a6 6 0 1 0-12 0c0 5.65 6 10 6 10z"/></svg>
+          </div>
+          <div class="hex-label">Cardiology</div>
+        </div>
+        <div>
+          <div class="hex">
+            <svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+          </div>
+          <div class="hex-label">First Aid</div>
+        </div>
+        <div>
+          <div class="hex">
+            <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><path d="M10 7h5a4 4 0 1 1 0 8h-2"/></svg>
+          </div>
+          <div class="hex-label">Stethoscope</div>
+        </div>
+        <div>
+          <div class="hex">
+            <svg viewBox="0 0 24 24"><path d="M5 3h14v6H5z"/><path d="M9 9v12m6-12v12"/></svg>
+          </div>
+          <div class="hex-label">Diagnostics</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const states = {
+      "Andhra Pradesh": ["Visakhapatnam","Vijayawada"],
+      "Assam": ["Guwahati"],
+      "Bihar": ["Patna"],
+      "Chandigarh": ["Chandigarh"],
+      "Chhattisgarh": ["Raipur"],
+      "Delhi": ["Delhi"],
+      "Goa": ["Panaji"],
+      "Gujarat": ["Ahmedabad","Surat","Vadodara"],
+      "Haryana": ["Gurgaon","Faridabad"],
+      "Himachal Pradesh": ["Shimla"],
+      "Jammu and Kashmir": ["Srinagar","Jammu"],
+      "Jharkhand": ["Ranchi"],
+      "Karnataka": ["Bengaluru","Mysuru"],
+      "Kerala": ["Kochi","Thiruvananthapuram","Kozhikode"],
+      "Madhya Pradesh": ["Bhopal","Indore"],
+      "Maharashtra": ["Mumbai","Pune","Nagpur"],
+      "Manipur": ["Imphal"],
+      "Meghalaya": ["Shillong"],
+      "Mizoram": ["Aizawl"],
+      "Nagaland": ["Kohima"],
+      "Odisha": ["Bhubaneswar","Cuttack"],
+      "Puducherry": ["Puducherry"],
+      "Punjab": ["Chandigarh","Amritsar","Ludhiana"],
+      "Rajasthan": ["Jaipur","Jodhpur","Udaipur"],
+      "Sikkim": ["Gangtok"],
+      "Tamil Nadu": ["Chennai","Coimbatore"],
+      "Telangana": ["Hyderabad"],
+      "Tripura": ["Agartala"],
+      "Uttar Pradesh": ["Lucknow","Kanpur","Varanasi","Agra"],
+      "Uttarakhand": ["Dehradun"],
+      "West Bengal": ["Kolkata"]
+    };
+    const specs = ["Cardiologist","Dermatologist","Dentist","Gynecologist","Neurologist","Orthopedic","Pediatrician","Psychiatrist","Ophthalmologist","ENT Specialist"];
+    const stateSel = document.getElementById('stateSel');
+    const districtSel = document.getElementById('districtSel');
+    const specSel = document.getElementById('specSel');
+    const resultsEl = document.getElementById('searchResults');
+    
+    Object.keys(states).forEach(s=>{ const o=document.createElement('option'); o.value=o.textContent=s; stateSel.appendChild(o); });
+    specs.forEach(s=>{ const o=document.createElement('option'); o.value=o.textContent=s; specSel.appendChild(o); });
+    stateSel.addEventListener('change',()=>{
+      districtSel.innerHTML = '<option value="">District</option>';
+      (states[stateSel.value]||[]).forEach(d=>{ const o=document.createElement('option'); o.value=o.textContent=d; districtSel.appendChild(o); })
+    });
+
+    async function search(){
+      const location = districtSel.value || stateSel.value;
+      const specialization = specSel.value;
+      
+      // Build params - only include non-empty values
+      const params = new URLSearchParams();
+      if (specialization) params.append('specialization', specialization);
+      if (location) params.append('location', location);
+      
+      try {
+        const res = await fetch(`/api/doctors/search?${params.toString()}`);
+        const data = await res.json();
+        
+        if (data.length) {
+          resultsEl.style.display = 'grid';
+          resultsEl.innerHTML = data.map(d => `
+            <div class="card">
+              <h3>${d.userId?.name || 'Doctor'}</h3>
+              <p><strong>${d.specialization}</strong></p>
+              <p>${d.location}</p>
+              ${d.bio ? `<p style="font-size:14px;color:#666;margin-top:8px">${d.bio}</p>` : ''}
+              <a class="btn primary" href="/patient.html?doctorId=${d._id}" style="margin-top:12px">Book Appointment</a>
+            </div>
+          `).join('');
+        } else {
+          resultsEl.style.display = 'none';
+          alert('No doctors found for selected filters. Try a different search.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Error searching doctors. Please try again.');
+      }
+    }
+    document.getElementById('searchBtn').addEventListener('click', search);
+    
+    // Handle Enter key in search fields
+    [stateSel, districtSel, specSel].forEach(el => {
+      el.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') search();
+      });
+    });
+    
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        const href = this.getAttribute('href');
+        if (href === '#') return;
+        const target = document.querySelector(href);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+
+  <section id="features" class="features">
+    <div class="feat-wrap">
+      <div>
+        <h2 class="title">BOOKNMEET FEATURES</h2>
+        <p class="subtitle">Scheduling automation you and your invitees will actually enjoy.</p>
+        <div class="illust">
+          <!-- Medical-themed vector illustration (blue/teal) -->
+          <svg viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1f7aec"/>
+                <stop offset="1" stop-color="#15b2a2"/>
+              </linearGradient>
+            </defs>
+            <!-- doctor figure -->
+            <circle cx="120" cy="90" r="38" fill="url(#g)" opacity=".15"/>
+            <rect x="90" y="135" width="60" height="90" rx="10" fill="url(#g)" opacity=".15"/>
+            <!-- stethoscope -->
+            <path d="M170 80c0 22 12 40 34 40s34-18 34-40" stroke="url(#g)" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="238" cy="80" r="10" stroke="url(#g)" stroke-width="6"/>
+            <circle cx="170" cy="80" r="10" stroke="url(#g)" stroke-width="6"/>
+            <!-- pills -->
+            <rect x="300" y="70" width="70" height="30" rx="15" fill="url(#g)" opacity=".2"/>
+            <line x1="335" y1="70" x2="335" y2="100" stroke="#1f7aec" stroke-width="4"/>
+            <!-- ambulance -->
+            <rect x="420" y="120" width="120" height="60" rx="10" fill="url(#g)" opacity=".15"/>
+            <rect x="510" y="110" width="30" height="30" fill="#1f7aec" opacity=".25"/>
+            <circle cx="455" cy="185" r="12" fill="#1f7aec"/>
+            <circle cx="520" cy="185" r="12" fill="#1f7aec"/>
+            <path d="M435 150h35m-18 -18v36" stroke="#1f7aec" stroke-width="6"/>
+            <!-- cross -->
+            <rect x="650" y="70" width="90" height="90" rx="12" fill="url(#g)" opacity=".15"/>
+            <path d="M695 85v60M665 115h60" stroke="#1f7aec" stroke-width="10"/>
+          </svg>
+        </div>
+        <h3 style="color:var(--navy);margin:20px 0 8px">VIDEO CONSULTATION</h3>
+        <div class="feat-card">
+          <p>Consult patients remotely through video consultation & real-time audio/visual assessment with e-prescription and e-payment integration.</p>
+        </div>
+      </div>
+      <div>
+        <div class="feat-card">
+          <div class="bullet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 7h8v10H8z"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg><strong>Appointment Management</strong></div>
+          <div class="bullet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="7" cy="7" r="3"/><path d="M10 7h5a4 4 0 1 1 0 8h-2"/></svg><strong>Virtual Consultation</strong></div>
+          <div class="bullet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 19h12V5H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><strong>Online Prescription</strong></div>
+          <div class="bullet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v10H3z"/><path d="M7 11h6"/></svg><strong>Invoice</strong></div>
+          <div class="bullet"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20a8 8 0 1 1 0-16"/><path d="M12 12l4 2"/></svg><strong>Proactive Feedback</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="affiliate" class="features" style="background:#f7fbff">
+    <div class="feat-wrap">
+      <div>
+        <h2 class="title">AFFILIATE PROGRAM</h2>
+        <p class="subtitle">Partner with us and earn rewards for every referral.</p>
+        <div class="feat-card">
+          <p>Join our affiliate program and help connect patients with healthcare providers. Earn commissions for every successful appointment booking through your referral link.</p>
+          <div style="margin-top:16px">
+            <div class="bullet"><strong>✓ Commission on every booking</strong></div>
+            <div class="bullet"><strong>✓ Real-time tracking dashboard</strong></div>
+            <div class="bullet"><strong>✓ Easy referral links</strong></div>
+            <div class="bullet"><strong>✓ Weekly payouts</strong></div>
+          </div>
+          <a href="/register.html" class="btn primary" style="margin-top:16px;display:inline-block">Join Affiliate Program</a>
+        </div>
+      </div>
+      <div>
+        <div class="illust" style="min-height:200px">
+          <svg viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="affGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1f7aec"/>
+                <stop offset="1" stop-color="#15b2a2"/>
+              </linearGradient>
+            </defs>
+            <circle cx="200" cy="150" r="80" fill="url(#affGrad)" opacity=".1"/>
+            <path d="M150 120h100v60h-100z" fill="url(#affGrad)" opacity=".2"/>
+            <path d="M170 140h60v20h-60z" fill="#1f7aec"/>
+            <circle cx="200" cy="200" r="30" stroke="url(#affGrad)" stroke-width="3" fill="none"/>
+            <path d="M200 170v30M185 215h30" stroke="#1f7aec" stroke-width="3"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="features">
+    <div class="feat-wrap">
+      <div>
+        <div class="illust" style="min-height:200px">
+          <svg viewBox="0 0 400 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="appGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1f7aec"/>
+                <stop offset="1" stop-color="#15b2a2"/>
+              </linearGradient>
+            </defs>
+            <rect x="130" y="50" width="140" height="200" rx="20" fill="url(#appGrad)" opacity=".15"/>
+            <rect x="140" y="60" width="120" height="180" rx="15" fill="#fff" stroke="url(#appGrad)" stroke-width="3"/>
+            <circle cx="200" cy="80" r="8" fill="url(#appGrad)"/>
+            <rect x="150" y="100" width="100" height="15" rx="3" fill="url(#appGrad)" opacity=".3"/>
+            <rect x="150" y="125" width="80" height="15" rx="3" fill="url(#appGrad)" opacity=".3"/>
+            <circle cx="200" cy="180" r="25" fill="url(#appGrad)"/>
+          </svg>
+        </div>
+      </div>
+      <div>
+        <h2 class="title">MOBILE APP</h2>
+        <p class="subtitle">Book appointments on the go with our mobile app.</p>
+        <div class="feat-card">
+          <p>Download our mobile app for iOS and Android to book appointments, manage your schedule, and receive notifications - all from your smartphone.</p>
+          <div style="margin-top:16px">
+            <div class="bullet"><strong>✓ Book appointments instantly</strong></div>
+            <div class="bullet"><strong>✓ Push notifications</strong></div>
+            <div class="bullet"><strong>✓ Offline access</strong></div>
+            <div class="bullet"><strong>✓ Secure payments</strong></div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:16px">
+            <a href="#" class="btn" style="background:#000;color:#fff;border-color:#000">Download iOS</a>
+            <a href="#" class="btn" style="background:#000;color:#fff;border-color:#000">Download Android</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</body>
+<footer class="footer">© ${new Date().getFullYear()} MedConnect</footer>
+</html>
+
+

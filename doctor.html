@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Dashboard - MedConnect</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container layout">
+    <aside class="sidebar">
+      <div class="card">
+        <h3>My Profile</h3>
+        <div style="display:grid;gap:8px">
+          <input id="specialization" placeholder="Specialization" />
+          <input id="location" placeholder="Location" />
+          <textarea id="bio" placeholder="Bio"></textarea>
+          <button id="saveProfile" class="btn">Save Profile</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Available Slots</h3>
+        <div id="slots" style="display:grid;gap:8px"></div>
+        <div class="row" style="margin-top:8px">
+          <input id="slotDate" type="date" />
+          <input id="slotTime" type="time" />
+          <button id="addSlot" class="btn">Add</button>
+        </div>
+        <button id="saveSlots" class="btn primary" style="margin-top:8px">Save Slots</button>
+      </div>
+    </aside>
+    <section class="content">
+      <h2>Appointment Requests</h2>
+      <div id="list" class="list"></div>
+    </section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    guard('doctor');
+    let profile, slots = [];
+    async function loadProfile() {
+      profile = await api('/api/doctors/me');
+      if (profile){
+        specialization.value = profile.specialization || '';
+        location.value = profile.location || '';
+        bio.value = profile.bio || '';
+        slots = profile.availableSlots || [];
+        renderSlots();
+      }
+    }
+    function renderSlots(){
+      slots.sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
+      slotsEl.innerHTML = slots.map((s,i)=>`<div class="row"><span>${s.date} ${s.time}</span><button data-i="${i}" class="btn">Remove</button></div>`).join('');
+      slotsEl.querySelectorAll('button[data-i]').forEach(b=> b.addEventListener('click',()=>{ slots.splice(Number(b.dataset.i),1); renderSlots(); }));
+    }
+    const slotsEl = document.getElementById('slots');
+    document.getElementById('addSlot').addEventListener('click',()=>{
+      if(slotDate.value && slotTime.value){ slots.push({date:slotDate.value,time:slotTime.value}); renderSlots(); }
+    });
+    document.getElementById('saveSlots').addEventListener('click', async ()=>{
+      await api('/api/doctors/me/slots', { method:'PUT', body: JSON.stringify({ availableSlots: slots }) });
+      alert('Slots saved');
+    });
+    document.getElementById('saveProfile').addEventListener('click', async ()=>{
+      await api('/api/doctors/me', { method:'PUT', body: JSON.stringify({ specialization: specialization.value, location: location.value, bio: bio.value }) });
+      alert('Profile saved');
+    });
+
+    async function loadAppointments(){
+      const items = await api('/api/appointments/doctor/me');
+      const list = document.getElementById('list');
+      
+      if (items.length === 0) {
+        list.innerHTML = '<div class="list-item" style="text-align:center;padding:40px;color:#666">No appointments yet</div>';
+        return;
+      }
+      
+      // Sort by status (pending first) then by date
+      items.sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time);
+      });
+      
+      list.innerHTML = items.map(a=>{
+        const statusColors = {
+          pending: '#ff9800',
+          approved: '#4caf50',
+          rejected: '#f44336',
+          cancelled: '#9e9e9e'
+        };
+        const statusLabels = {
+          pending: 'Pending',
+          approved: 'Approved',
+          rejected: 'Rejected',
+          cancelled: 'Cancelled'
+        };
+        
+        return `
+        <div class="list-item" style="border-left:4px solid ${statusColors[a.status] || '#ccc'}">
+          <div class="row">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                <strong style="font-size:16px">${a.patientId?.name || 'Patient'}</strong>
+                <span class="badge" style="background:${statusColors[a.status] || '#ccc'};color:#fff">${statusLabels[a.status] || a.status}</span>
+              </div>
+              <div style="color:#666;margin-bottom:4px">
+                📅 ${a.date} at 🕐 ${a.time}
+              </div>
+              ${a.notes ? `<div style="color:#555;font-size:14px;margin-top:4px"><em>"${a.notes}"</em></div>` : ''}
+              ${a.patientId?.email ? `<div style="color:#888;font-size:12px;margin-top:4px">📧 ${a.patientId.email}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              ${a.status==='pending'?`
+                <button data-id="${a._id}" data-s="approved" class="btn" style="background:#4caf50;color:#fff;border-color:#4caf50">✓ Approve</button>
+                <button data-id="${a._id}" data-s="rejected" class="btn" style="background:#f44336;color:#fff;border-color:#f44336">✗ Reject</button>
+              `:`
+                <span style="color:#666;font-size:14px">${a.status === 'approved' ? '✅ Approved' : a.status === 'rejected' ? '❌ Rejected' : 'Status: ' + a.status}</span>
+              `}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      
+      list.querySelectorAll('button[data-id]').forEach(btn=>{
+        btn.addEventListener('click', async ()=>{
+          const action = btn.dataset.s === 'approved' ? 'approve' : 'reject';
+          if (!confirm(`Are you sure you want to ${action} this appointment?`)) return;
+          
+          btn.disabled = true;
+          btn.textContent = 'Processing...';
+          
+          try {
+            const res = await api(`/api/appointments/${btn.dataset.id}/status`, { 
+              method:'POST', 
+              body: JSON.stringify({ status: btn.dataset.s }) 
+            });
+            
+            if (res._id) {
+              alert(`Appointment ${btn.dataset.s === 'approved' ? 'approved' : 'rejected'} successfully!`);
+              loadAppointments();
+            } else {
+              alert(res.message || 'Failed to update appointment');
+              btn.disabled = false;
+              btn.textContent = btn.dataset.s === 'approved' ? '✓ Approve' : '✗ Reject';
+            }
+          } catch (err) {
+            alert('Error updating appointment. Please try again.');
+            btn.disabled = false;
+            btn.textContent = btn.dataset.s === 'approved' ? '✓ Approve' : '✗ Reject';
+          }
+        });
+      });
+    }
+    loadProfile();
+    loadAppointments();
+  </script>
+</body>
+</html>
+
+

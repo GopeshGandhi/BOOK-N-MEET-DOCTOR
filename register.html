@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register - MedConnect</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container" style="max-width:520px">
+    <h2>Create Account</h2>
+    <div class="card">
+      <div style="display:grid;gap:10px">
+        <input id="name" placeholder="Full Name" required />
+        <input id="email" placeholder="Email" type="email" required />
+        <input id="password" placeholder="Password" type="password" required />
+        <select id="role">
+          <option value="patient">Patient</option>
+          <option value="doctor">Doctor</option>
+        </select>
+        <input id="specialization" placeholder="Specialization (Doctor only)" />
+        <input id="location" placeholder="Location (Doctor only)" />
+        <textarea id="bio" placeholder="Short Bio (optional)"></textarea>
+        <button id="registerBtn" class="btn primary">Register</button>
+        <p>Already have an account? <a href="/login.html">Login</a></p>
+      </div>
+    </div>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>
+    // Resolve elements robustly across browsers (avoid relying on global IDs)
+    const nameEl = document.getElementById('name');
+    const emailEl = document.getElementById('email');
+    const passwordEl = document.getElementById('password');
+    const roleEl = document.getElementById('role');
+    const specializationEl = document.getElementById('specialization');
+    const locationEl = document.getElementById('location');
+    const bioEl = document.getElementById('bio');
+
+    roleEl.addEventListener('change', () => {
+      const isDoc = roleEl.value === 'doctor';
+      specializationEl.disabled = !isDoc; 
+      locationEl.disabled = !isDoc;
+    });
+    roleEl.dispatchEvent(new Event('change'));
+
+    document.getElementById('registerBtn').addEventListener('click', async () => {
+      const isDoc = roleEl.value === 'doctor';
+      const missing = [];
+      if (!nameEl.value.trim()) missing.push('name');
+      if (!emailEl.value.trim()) missing.push('email');
+      if (!passwordEl.value.trim()) missing.push('password');
+      if (isDoc) {
+        if (!specializationEl.value.trim()) missing.push('specialization');
+        if (!locationEl.value.trim()) missing.push('location');
+      }
+      if (missing.length) { alert('Please provide: ' + missing.join(', ')); return; }
+
+      const payload = {
+        name: nameEl.value.trim(),
+        email: emailEl.value.trim(),
+        password: passwordEl.value,
+        role: roleEl.value,
+        ...(isDoc ? { specialization: specializationEl.value.trim(), location: locationEl.value.trim() } : {}),
+        bio: bioEl.value
+      };
+      const res = await api('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+      if (res.token) { localStorage.setItem('token', res.token); location.href = res.user.role==='doctor'?'/doctor.html':'/patient.html'; }
+      else alert(res.message || 'Registration failed');
+    });
+  </script>
+  </body>
+  </html>
+
+
